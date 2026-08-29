@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use bevy::{
     asset::{AssetLoader, LoadContext, io::Reader},
     prelude::*,
@@ -14,7 +16,25 @@ impl Plugin for RonAssetsPlugin {
 
 #[derive(TypePath, Deserialize)]
 struct StandardMaterialProxy {
+    #[serde(default = "StandardMaterialProxy::default_base_color")]
     base_color: Color,
+    #[serde(default = "StandardMaterialProxy::default_perceptual_roughness")]
+    perceptual_roughness: f32,
+}
+
+impl StandardMaterialProxy {
+    fn default_standard_material() -> &'static StandardMaterial {
+        static DEFAULT: LazyLock<StandardMaterial> = LazyLock::new(|| StandardMaterial::default());
+        &DEFAULT
+    }
+
+    fn default_base_color() -> Color {
+        Self::default_standard_material().base_color
+    }
+
+    fn default_perceptual_roughness() -> f32 {
+        Self::default_standard_material().perceptual_roughness
+    }
 }
 
 #[derive(TypePath, Default)]
@@ -39,6 +59,7 @@ impl AssetLoader for StandardMaterialLoader {
 
         let material = StandardMaterial {
             base_color: proxy.base_color,
+            perceptual_roughness: proxy.perceptual_roughness,
             ..default()
         };
 
